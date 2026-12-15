@@ -1,8 +1,5 @@
 module Database
 
-// ASSUMPTION: Models.fs (Task 1) defines something like this.
-// Adjust field names to match whatever your teammate wrote.
-//
 // module Models
 // type Student = { Id: int; Name: string; Grades: float list }
 
