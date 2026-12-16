@@ -1,38 +1,38 @@
-module Database
+module StudentGrades.Database
 
-// module Models
-// type Student = { Id: int; Name: string; Grades: float list }
+open System
+open StudentGrades.Models
 
-open Models
 
-/// The "database" is just an immutable list of students.
-type Db = Student list
+type Db = Map<int, Student>
 
-let empty : Db = []
+let isValidGrade (g: float) = g >= 0.0 && g <= 100.0
 
-let tryFind (id: int) (db: Db) : Student option =
-    db |> List.tryFind (fun s -> s.Id = id)
 
-/// ADD: fails if the ID already exists or the name is empty.
+let private validate (s: Student) : Result<Student, string> =
+    if s.Id <= 0 then Error "ID must be a positive number."
+    elif String.IsNullOrWhiteSpace s.Name then Error "Name cannot be empty."
+    elif not (List.forall isValidGrade s.Grades) then Error "Every grade must be between 0 and 100."
+    else Ok s
+
+
 let addStudent (student: Student) (db: Db) : Result<Db, string> =
-    if System.String.IsNullOrWhiteSpace student.Name then
-        Error "Name cannot be empty."
-    elif (tryFind student.Id db).IsSome then
-        Error (sprintf "A student with ID %d already exists." student.Id)
-    else
-        Ok (db @ [ student ])
+    validate student
+    |> Result.bind (fun s ->
+        if db.ContainsKey s.Id then Error $"A student with ID {s.Id} already exists."
+        else Ok(db.Add(s.Id, s)))
 
-/// EDIT: replaces the student that has the same Id.
-let editStudent (updated: Student) (db: Db) : Result<Db, string> =
-    match tryFind updated.Id db with
-    | None -> Error (sprintf "No student with ID %d." updated.Id)
-    | Some _ ->
-        db
-        |> List.map (fun s -> if s.Id = updated.Id then updated else s)
-        |> Ok
 
-/// REMOVE: deletes the student with the given Id.
+let editStudent (student: Student) (db: Db) : Result<Db, string> =
+    validate student
+    |> Result.bind (fun s ->
+        if db.ContainsKey s.Id then Ok(db.Add(s.Id, s))
+        else Error $"No student with ID {s.Id} was found.")
+
+
 let removeStudent (id: int) (db: Db) : Result<Db, string> =
-    match tryFind id db with
-    | None -> Error (sprintf "No student with ID %d." id)
-    | Some _ -> db |> List.filter (fun s -> s.Id <> id) |> Ok
+    if db.ContainsKey id then Ok(db.Remove id)
+    else Error $"No student with ID {id} was found."
+
+
+let toList (db: Db) : Student list = db |> Map.toList |> List.map snd
